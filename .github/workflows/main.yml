@@ -1,0 +1,39 @@
+name: Atualizar Repasses FNS
+
+on:
+  schedule:
+    - cron: '0 9 * * *' # Todo dia às 6h (horário de Brasília)
+  workflow_dispatch:    # Botão para rodar manualmente quando quiser
+
+permissions:
+  contents: write
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Instalar dependências
+        run: pip install requests
+
+      - name: Coletar e consolidar repasses do FNS
+        env:
+          FNS_ANO: "2026"
+          FNS_UF: "RJ"
+          FNS_MUNICIPIO_IBGE: "330170"
+          FNS_SAIDA: "public/data/repasses_faf.json"
+        run: python scripts/coletar_fns.py
+
+      - name: Salvar JSON atualizado no repositório
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add public/data/repasses_faf.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Atualização automática FNS" && git push)
