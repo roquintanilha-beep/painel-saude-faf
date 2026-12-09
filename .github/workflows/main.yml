@@ -27,7 +27,7 @@ jobs:
         env:
           FNS_ANO: "2026"
           FNS_UF: "RJ"
-          FNS_MUNICIPIO_IBGE: "330170"
+          FNS_MUNICIPIO_IBGE: ""
           FNS_SAIDA: "public/data/repasses_faf.json"
         run: python scripts/coletar_fns.py
 
