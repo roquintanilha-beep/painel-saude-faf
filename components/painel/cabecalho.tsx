@@ -32,8 +32,14 @@ export function Cabecalho({ data }: { data?: RepassesData }) {
             </div>
             <dd className="font-medium">{formatDateTime(data.atualizado_em)}</dd>
             <dd className="text-xs text-muted-foreground">
-              {[municipio, data.filtros.uf, `Exercício ${data.filtros.ano}`].filter(Boolean).join(' · ')} ·{' '}
-              {data.total_propostas} propostas
+              {[
+                data.filtros.municipio_ibge === 'TODOS' ? 'TODOS OS MUNICÍPIOS' : municipio,
+                data.filtros.uf,
+                `Exercício ${data.filtros.ano}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}{' '}
+                · {data.total_propostas.toLocaleString('pt-BR')} propostas
             </dd>
           </dl>
         )}
