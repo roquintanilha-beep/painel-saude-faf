@@ -8,7 +8,7 @@ import requests
 # ================= CONFIGURAÇÃO =================
 ANO = int(os.getenv("FNS_ANO", "2026"))
 UF = os.getenv("FNS_UF", "RJ")
-MUNICIPIO_IBGE = os.getenv("FNS_MUNICIPIO_IBGE", "330170")  # Use "" para tentar o estado inteiro
+MUNICIPIO_IBGE = os.getenv("FNS_MUNICIPIO_IBGE", "330170")  # Use "" para o estado inteiro
 ARQUIVO_SAIDA = os.getenv("FNS_SAIDA", "public/data/repasses_faf.json")
 DELAY_SEGUNDOS = 0.2
 # ================================================
@@ -214,4 +214,47 @@ def executar():
         cache_valido = (
             cache_item
             and cache_item.get("valor_a_pagar") == 0
-            and cache_item.get("valor_pago") == (item_resumo.get("vl
+            and cache_item.get("valor_pago") == (item_resumo.get("vlPago") or 0)
+            and len(cache_item.get("pagamentos", [])) > 0
+            and cache_item.get("tipo_recurso") == normalizar_tipo_recurso(tipo_grupo)
+        )
+
+        if cache_valido:
+            registros_finais.append(cache_item)
+            continue
+
+        try:
+            detalhe = obter_detalhe_proposta(nu)
+            registros_finais.append(formatar_proposta(detalhe, tipo_grupo))
+            novas_consultas += 1
+        except Exception as e:
+            print(f"  Erro na proposta {nu}: {e}")
+
+        if idx % 50 == 0:
+            print(f"  Processadas {idx}/{len(resumo_propostas)}...")
+        time.sleep(DELAY_SEGUNDOS)
+
+    registros_finais.sort(
+        key=lambda x: (x["ultimo_pagamento"] or "", x["valor_pago"], x["valor_proposta"]),
+        reverse=True
+    )
+
+    pasta = os.path.dirname(ARQUIVO_SAIDA)
+    if pasta:
+        os.makedirs(pasta, exist_ok=True)
+
+    saida = {
+        "atualizado_em": datetime.now(FUSO_BR).isoformat(timespec="seconds"),
+        "filtros": {"ano": ANO, "uf": UF, "municipio_ibge": MUNICIPIO_IBGE or "TODOS"},
+        "total_propostas": len(registros_finais),
+        "propostas": registros_finais
+    }
+
+    with open(ARQUIVO_SAIDA, "w", encoding="utf-8") as f:
+        json.dump(saida, f, ensure_ascii=False, indent=2)
+
+    print(f"\nConcluído! {len(registros_finais)} propostas salvas em '{ARQUIVO_SAIDA}' ({novas_consultas} consultas).")
+
+
+if __name__ == "__main__":
+    executar()
